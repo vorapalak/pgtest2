@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 16
+VisualStudioVersion = 16.0.31729.503
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AdminIndicatorFactoryBusinessApi", "AdminIndicatorFactoryBusinessApi.csproj", "{803857A0-1FA0-429B-8F2F-0457202858E3}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Development|Any CPU = Development|Any CPU
+		Local|Any CPU = Local|Any CPU
+		Production|Any CPU = Production|Any CPU
+		QA|Any CPU = QA|Any CPU
+		UAT|Any CPU = UAT|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{803857A0-1FA0-429B-8F2F-0457202858E3}.Development|Any CPU.ActiveCfg = Development|Any CPU
+		{803857A0-1FA0-429B-8F2F-0457202858E3}.Development|Any CPU.Build.0 = Development|Any CPU
+		{803857A0-1FA0-429B-8F2F-0457202858E3}.Local|Any CPU.ActiveCfg = Local|Any CPU
+		{803857A0-1FA0-429B-8F2F-0457202858E3}.Local|Any CPU.Build.0 = Local|Any CPU
+		{803857A0-1FA0-429B-8F2F-0457202858E3}.Production|Any CPU.ActiveCfg = Production|Any CPU
+		{803857A0-1FA0-429B-8F2F-0457202858E3}.Production|Any CPU.Build.0 = Production|Any CPU
+		{803857A0-1FA0-429B-8F2F-0457202858E3}.QA|Any CPU.ActiveCfg = QA|Any CPU
+		{803857A0-1FA0-429B-8F2F-0457202858E3}.QA|Any CPU.Build.0 = QA|Any CPU
+		{803857A0-1FA0-429B-8F2F-0457202858E3}.UAT|Any CPU.ActiveCfg = UAT|Any CPU
+		{803857A0-1FA0-429B-8F2F-0457202858E3}.UAT|Any CPU.Build.0 = UAT|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {BC4A6741-5885-49C0-A775-0D5B74CF6307}
+	EndGlobalSection
+EndGlobal

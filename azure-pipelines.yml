@@ -1,0 +1,293 @@
+trigger:
+- dev
+- qa
+- uat
+- master
+
+variables:
+  dotnetVersion: '3.1.x'
+  isProd: $[eq(variables['Build.SourceBranch'], 'refs/heads/master')]
+  isUat: $[eq(variables['Build.SourceBranch'], 'refs/heads/uat')]
+  isQa: $[eq(variables['Build.SourceBranch'], 'refs/heads/qa')]
+  isDev: $[eq(variables['Build.SourceBranch'], 'refs/heads/dev')]
+  solution: '**/*.sln'
+  buildPlatform: 'Any CPU'
+  vstsFeed1: '30db30c0-1808-44e8-83ba-4e2a98ab9bca/79eb3a13-8c8c-42e2-a1ab-83886e961255' # Clinical_AdminPlatform artifacts
+  vstsFeed2: '30db30c0-1808-44e8-83ba-4e2a98ab9bca/6fd6f8dd-e523-4455-9027-31035170be3f' # Telerik artifact feed
+  apppool: 'AdminIndicatorFactoryBusinessApi'
+  website: 'AdminIndicatorFactoryBusinessApi'
+  webappname: 's'
+  directory: 'admin-indicatorfactory-api-business'
+  filename: '$(Build.BuildId).zip'
+  dropdest: 'C:\devops'
+  deployzipsource: '$(dropdest)\$(website)'
+  deployzipcontents: '$(deployzipsource)\$(filename)'
+  iiscontents: '**'
+
+pool:
+  name: Clinical
+
+# Use the standard Clinical pipeline templates
+resources:
+  repositories:
+    - repository: templates
+      type: git
+      name: Clinical/azure-pipelines-templates
+
+
+# Install and Build the project - Dev
+stages:
+- stage: Install_and_Build_Dev
+  condition: and(succeeded(), eq(variables.isDev, true))
+  displayName: Development - Install and Build stage
+  jobs:
+  - job: InstallAndBuildDev
+    pool: Clinical
+    workspace:
+        clean: all
+    steps:
+    - template: azure-pipelines.dotnetinstall.yml@templates  # Install
+      parameters:
+         dotnetVersion: $(dotnetVersion)
+         vstsFeed1: $(vstsFeed1)
+         vstsFeed2: $(vstsFeed2)
+
+    - template: azure-pipelines.dotnetcorebuild.yml@templates  # Build
+      parameters:
+         buildConfiguration: 'Development'
+         website: $(website)
+         filename: $(filename)
+         dropdest: $(dropdest)
+
+# Deploy the project to Development
+- stage: DeployDev
+  condition: and(succeeded(), eq(variables.isDev, true))
+  displayName: Development - Deploy stage
+  pool: Clinical
+  variables:
+      webserver: 'cl-nqi-admin1d'
+  jobs:
+      - deployment: Deploy_Development
+        environment: Development
+        # workspace:
+        #    clean: all
+        strategy:
+            runOnce:
+                deploy:
+                    steps:
+                    - template: azure-pipelines.iisdeployment.yml@templates # Deploy to Dev webserver
+                      parameters:
+                        env: 'Development'
+                        webserver: $(webserver)
+                        apppool: $(apppool)
+                        website: $(website)
+                        directory: $(directory)
+                        filename: $(filename)
+                        unzipsource: '\\$(webserver)\c$\devops\$(directory)\$(filename)'
+                        unzipdest: '\\$(webserver)\c$\devops\$(directory)\deploy'
+                        webappname: $(webappname)
+                        iisdest: '\\$(webserver)\c$\inetpub\wwwroot\$(website)'
+                        iiscontents: $(iiscontents)
+                        deployzipsource: $(deployzipsource)
+                        deployzipcontents: $(deployzipcontents)
+                        deployzipdest: '\\$(webserver)\c$\devops\$(directory)'
+
+                on:
+                    failure:
+                        steps:
+                        - script: echo Restore from backup! This is a failure
+                    success:
+                        steps:
+                        - script: echo Notify! This is a success
+
+# Install and Build the project - QA
+- stage: Install_and_Build_QA
+  condition: eq(variables.isQa, true)
+  displayName: QA - Install and Build stage
+  jobs:
+  - job: InstallAndBuildQA
+    pool: Clinical
+    workspace:
+        clean: all
+    steps:
+    - template: azure-pipelines.dotnetinstall.yml@templates  # Install
+      parameters:
+         dotnetVersion: $(dotnetVersion)
+         vstsFeed1: $(vstsFeed1)
+         vstsFeed2: $(vstsFeed2)
+
+    - template: azure-pipelines.dotnetcorebuild.yml@templates  # Build
+      parameters:
+         buildConfiguration: 'QA'
+         website: $(website)
+         filename: $(filename)
+         dropdest: $(dropdest)
+
+# Deploy the project to QA
+- stage: DeployQA
+  condition: eq(variables.isQa, true)
+  displayName: QA - Deploy stage
+  pool: Clinical
+  variables:
+      webserver: 'cl-nqi-web2q'
+  jobs:
+      - deployment: Deploy_QA
+        environment: QA
+        # workspace:
+        #    clean: all
+        strategy:
+            runOnce:
+                deploy:
+                    steps:
+                    - template: azure-pipelines.iisdeployment.yml@templates # Deploy to UAT webserver
+                      parameters:
+                        env: 'QA'
+                        webserver: $(webserver)
+                        apppool: $(apppool)
+                        website: $(website)
+                        directory: $(directory)
+                        filename: $(filename)
+                        unzipsource: '\\$(webserver)\c$\devops\$(directory)\$(filename)'
+                        unzipdest: '\\$(webserver)\c$\devops\$(directory)\deploy'
+                        webappname: $(webappname)
+                        iisdest: '\\$(webserver)\c$\inetpub\wwwroot\$(website)'
+                        iiscontents: $(iiscontents)
+                        deployzipsource: $(deployzipsource)
+                        deployzipcontents: $(deployzipcontents)
+                        deployzipdest: '\\$(webserver)\c$\devops\$(directory)'
+
+                on:
+                    failure:
+                        steps:
+                        - script: echo Restore from backup! This is a failure
+                    success:
+                        steps:
+                        - script: echo Notify! This is a success
+
+# Install and Build the project - UAT
+- stage: Install_and_Build_UAT
+  condition: eq(variables.isUat, true)
+  displayName: UAT - Install and Build stage
+  jobs:
+  - job: InstallAndBuildUAT
+    pool: Clinical
+    workspace:
+        clean: all
+    steps:
+    - template: azure-pipelines.dotnetinstall.yml@templates  # Install
+      parameters:
+         dotnetVersion: $(dotnetVersion)
+         vstsFeed1: $(vstsFeed1)
+         vstsFeed2: $(vstsFeed2)
+
+    - template: azure-pipelines.dotnetcorebuild.yml@templates  # Build
+      parameters:
+         buildConfiguration: 'UAT'
+         website: $(website)
+         filename: $(filename)
+         dropdest: $(dropdest)
+
+# Deploy the project to UAT
+- stage: DeployUAT
+  condition: eq(variables.isUat, true)
+  displayName: UAT - Deploy stage
+  pool: Clinical
+  variables:
+      webserver: 'cl-nqi-web3u'
+  jobs:
+      - deployment: Deploy_UAT
+        environment: UAT
+        # workspace:
+        #    clean: all
+        strategy:
+            runOnce:
+                deploy:
+                    steps:
+                    - template: azure-pipelines.iisdeployment.yml@templates # Deploy to UAT webserver
+                      parameters:
+                        env: 'UAT'
+                        webserver: $(webserver)
+                        apppool: $(apppool)
+                        website: $(website)
+                        directory: $(directory)
+                        filename: $(filename)
+                        unzipsource: '\\$(webserver)\c$\devops\$(directory)\$(filename)'
+                        unzipdest: '\\$(webserver)\c$\devops\$(directory)\deploy'
+                        webappname: $(webappname)
+                        iisdest: '\\$(webserver)\c$\inetpub\wwwroot\$(website)'
+                        iiscontents: $(iiscontents)
+                        deployzipsource: $(deployzipsource)
+                        deployzipcontents: $(deployzipcontents)
+                        deployzipdest: '\\$(webserver)\c$\devops\$(directory)'
+
+                on:
+                    failure:
+                        steps:
+                        - script: echo Restore from backup! This is a failure
+                    success:
+                        steps:
+                        - script: echo Notify! This is a success
+
+# Install and Build the project - PROD
+- stage: Install_and_Build_PROD
+  condition: eq(variables.isProd, true)
+  displayName: PROD - Install and Build stage
+  jobs:
+  - job: InstallAndBuildProd
+    pool: Clinical
+    workspace:
+        clean: all
+    steps:
+    - template: azure-pipelines.dotnetinstall.yml@templates  # Install
+      parameters:
+         dotnetVersion: $(dotnetVersion)
+         vstsFeed1: $(vstsFeed1)
+         vstsFeed2: $(vstsFeed2)
+
+    - template: azure-pipelines.dotnetcorebuild.yml@templates  # Build
+      parameters:
+         buildConfiguration: 'Production'
+         website: $(website)
+         filename: $(filename)
+         dropdest: $(dropdest)
+
+# Deploy the project to PROD
+- stage: DeployProd
+  condition: eq(variables.isProd, true)
+  displayName: PROD - Deploy stage
+  pool: Clinical
+  variables:
+      webserver: 'cl-nqi-admin1'
+  jobs:
+      - deployment: Deploy_PROD
+        environment: Production
+        # workspace:
+        #    clean: all
+        strategy:
+            runOnce:
+                deploy:
+                    steps:
+                    - template: azure-pipelines.iisdeployment.yml@templates # Deploy to PROD webserver
+                      parameters:
+                        env: 'Production'
+                        webserver: $(webserver)
+                        apppool: $(apppool)
+                        website: $(website)
+                        directory: $(directory)
+                        filename: $(filename)
+                        unzipsource: '\\$(webserver)\c$\devops\$(directory)\$(filename)'
+                        unzipdest: '\\$(webserver)\c$\devops\$(directory)\deploy'
+                        webappname: $(webappname)
+                        iisdest: '\\$(webserver)\c$\inetpub\wwwroot\$(website)'
+                        iiscontents: $(iiscontents)
+                        deployzipsource: $(deployzipsource)
+                        deployzipcontents: $(deployzipcontents)
+                        deployzipdest: '\\$(webserver)\c$\devops\$(directory)'
+
+                on:
+                    failure:
+                        steps:
+                        - script: echo Restore from backup! This is a failure
+                    success:
+                        steps:
+                        - script: echo Notify! This is a success
